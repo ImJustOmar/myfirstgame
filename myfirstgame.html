@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Void: Omar Aliyev Final Edition</title>
+    <style>
+        body { margin: 0; overflow: hidden; background: #02020a; font-family: 'Segoe UI', sans-serif; color: white; user-select: none; touch-action: none; }
+        canvas { display: block; }
+       
+        #splash {
+            position: absolute; width: 100%; height: 100%; background: #000;
+            display: flex; align-items: center; justify-content: center;
+            z-index: 100; transition: opacity 1.2s;
+        }
+        #splash h2 { color: #00ffff; font-size: 28px; letter-spacing: 6px; text-transform: uppercase; opacity: 0; animation: fade 3s forwards; text-shadow: 0 0 20px #00ffff; }
+        @keyframes fade { 0% { opacity: 0; } 40% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+        #ui { position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; display: none; }
+        #stats { padding: 20px; pointer-events: auto; }
+        #score-box { font-size: 26px; font-weight: bold; color: #00ffff; text-shadow: 0 0 15px #00ffff; cursor: pointer; }
+       
+        #ult-container { position: absolute; bottom: 30px; left: 50%; transform: translateX(-50%); width: 220px; text-align: center; }
+        #ult-bar-bg { width: 100%; height: 12px; background: rgba(255, 215, 0, 0.1); border: 1px solid gold; border-radius: 6px; overflow: hidden; }
+        #ult-bar { width: 0%; height: 100%; background: gold; box-shadow: 0 0 20px gold; transition: width 0.3s; }
+        .overlay {
+            position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            text-align: center; background: rgba(2, 2, 15, 0.98); padding: 30px;
+            border: 2px solid #00ffff; border-radius: 25px; pointer-events: auto; width: 85%; max-width: 420px; display: none;
+            box-shadow: 0 0 40px rgba(0, 255, 255, 0.3);
+        }
+        /* Control Display Styles */
+        .control-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 20px 0; text-align: left; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 10px; border: 1px solid #333; }
+        .control-item { font-size: 14px; color: #00ffff; }
+        .control-item span { color: white; font-weight: bold; }
+        .btn {
+            display: inline-block; margin: 10px 0; padding: 18px;
+            background: transparent; border: 2px solid #00ffff; color: #00ffff;
+            cursor: pointer; font-weight: bold; text-transform: uppercase; border-radius: 10px; width: 100%; transition: 0.3s; font-size: 16px;
+        }
+        .btn:hover { background: #00ffff; color: #02020a; box-shadow: 0 0 20px #00ffff; }
+        #mobile-controls { position: absolute; bottom: 30px; left: 0; width: 100%; height: 160px; display: none; pointer-events: none; }
+        #joystick-zone { position: absolute; bottom: 20px; left: 25px; width: 110px; height: 110px; background: rgba(255,255,255,0.05); border-radius: 50%; border: 2px solid rgba(0,255,255,0.3); pointer-events: auto; }
+        #joystick-knob { position: absolute; top: 50%; left: 50%; width: 45px; height: 45px; background: #00ffff; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 15px #00ffff; }
+        #dash-btn, #ult-btn { position: absolute; right: 25px; width: 75px; height: 75px; border-radius: 50%; font-weight: bold; pointer-events: auto; display: flex; align-items: center; justify-content: center; }
+        #dash-btn { bottom: 105px; border: 2px solid #00ffff; color: #00ffff; background: rgba(0,255,255,0.1); }
+        #ult-btn { bottom: 20px; border: 2px solid gold; color: gold; background: rgba(255,215,0,0.1); display: none; }
+    </style>
+</head>
+<body>
+    <div id="splash"><h2>Created By Omar Aliyev</h2></div>
+    <canvas id="game"></canvas>
+    <div id="ui">
+        <div id="stats">
+            <div id="score-box">SCORE: 0</div>
+            <div style="width: 160px; height: 6px; background: rgba(0,255,255,0.1); margin-top:8px; border-radius: 3px; overflow: hidden;">
+                <div id="dash-bar" style="width:100%; height:100%; background:#00ffff;"></div>
+            </div>
+        </div>
+        <div id="ult-container">
+            <div id="ult-bar-bg"><div id="ult-bar"></div></div>
+        </div>
+    </div>
+    <div id="device-screen" class="overlay">
+        <h1 style="color:#00ffff; margin-bottom: 5px;">NEON VOID</h1>
+        <p style="color:gold; font-size:12px; margin-bottom: 20px; letter-spacing: 2px;">BY OMAR ALIYEV</p>
+        <button class="btn" onclick="showControls('pc')">PLAY ON PC</button>
+        <button class="btn" onclick="showControls('phone')">PLAY ON PHONE</button>
+    </div>
+    <div id="difficulty-screen" class="overlay">
+        <h1 style="color:#00ffff; margin-bottom: 5px;">SELECT DIFFICULTY</h1>
+        <p style="color:gold; font-size:12px; margin-bottom: 20px; letter-spacing: 2px;">BY OMAR ALIYEV</p>
+        <button class="btn" onclick="setDifficulty(0)" style="border-color:#00ff88;color:#00ff88;">EASY</button>
+        <button class="btn" onclick="setDifficulty(1)">NORMAL</button>
+        <button class="btn" onclick="setDifficulty(2)" style="border-color:#ff0055;color:#ff0055;">HARD</button>
+    </div>
+    <div id="controls-screen" class="overlay">
+        <h2 style="color:#00ffff;">SYSTEM READY</h2>
+        <div id="controls-list" class="control-grid"></div>
+        <button class="btn" style="border-color: #0f0; color: #0f0;" onclick="startGame()">START MISSION</button>
+    </div>
+    <div id="mobile-controls">
+        <div id="joystick-zone"><div id="joystick-knob"></div></div>
+        <div id="dash-btn">DASH</div>
+        <div id="ult-btn">ULT</div>
+    </div>
+    <div id="game-over" class="overlay">
+        <h1 style="color:#ff0055;">GAME OVER</h1>
+        <p id="final-score" style="color:gold;"></p>
+        <button class="btn" onclick="location.reload()">REBOOT</button>
+    </div>
+    <script>
+        const canvas = document.getElementById('game');
+        const ctx = canvas.getContext('2d');
+        let width, height, player, score, enemies, items, stars, bullets, frame, novaRing = null;
+        let isRunning = false, dashCooldown = 0, isMobile = false, goldCount = 0;
+        let joyPos = {x:0, y:0}, isJoyDown = false;
+        const keys = {};
+        // Secret God Mode
+        let isGodMode = false, secretTapCount = 0, secretKeyBuffer = "";
+        // DIFFICULTY SYSTEM
+        let difficulty = 1;
+        let enemySpawnRate = 95;
+        let itemSpawnRate = 350;
+        let enemySpeed = 1.7;
+        // BOSS SYSTEM
+        let boss = null;
+        let nextBossScore = 2000;
+        setTimeout(() => {
+            document.getElementById('splash').style.opacity = '0';
+            setTimeout(() => {
+                document.getElementById('splash').style.display = 'none';
+                document.getElementById('device-screen').style.display = 'block';
+            }, 1200);
+        }, 3000);
+        function showControls(type) {
+            isMobile = (type === 'phone');
+            document.getElementById('device-screen').style.display = 'none';
+            document.getElementById('difficulty-screen').style.display = 'block';
+        }
+        function setDifficulty(level) {
+            difficulty = level;
+            if(level === 0) { // EASY
+                enemySpawnRate = 160;
+                itemSpawnRate = 250;
+                enemySpeed = 1.3;
+            } else if(level === 1) { // NORMAL
+                enemySpawnRate = 95;
+                itemSpawnRate = 350;
+                enemySpeed = 1.7;
+            } else { // HARD
+                enemySpawnRate = 50;
+                itemSpawnRate = 480;
+                enemySpeed = 2.3;
+            }
+            document.getElementById('difficulty-screen').style.display = 'none';
+            const list = document.getElementById('controls-list');
+           
+            if(isMobile) {
+                list.innerHTML = `
+                    <div class="control-item">MOVE: <span>JOYSTICK</span></div>
+                    <div class="control-item">DASH: <span>BLUE BUTTON</span></div>
+                    <div class="control-item">ULT: <span>GOLD BUTTON</span></div>
+                    <div class="control-item">AIM: <span>AUTO-LOCK</span></div>
+                `;
+            } else {
+                list.innerHTML = `
+                    <div class="control-item">MOVE: <span>W, A, S, D</span></div>
+                    <div class="control-item">DASH: <span>E KEY</span></div>
+                    <div class="control-item">ULT: <span>Q KEY</span></div>
+                    <div class="control-item">AIM: <span>AUTO-LOCK</span></div>
+                `;
+            }
+            document.getElementById('controls-screen').style.display = 'block';
+        }
+        function startGame() {
+            document.getElementById('controls-screen').style.display = 'none';
+            document.getElementById('ui').style.display = 'block';
+            if(isMobile) document.getElementById('mobile-controls').style.display = 'block';
+           
+            player = new Player(); score=0; enemies=[]; items=[]; bullets=[]; frame=0; goldCount=0;
+            boss = null; nextBossScore = 2000;
+            stars = Array(70).fill().map(()=>({x:Math.random()*width, y:Math.random()*height, s:Math.random()*2}));
+            isRunning = true; loop();
+        }
+        window.onkeydown = (e) => {
+            secretKeyBuffer += e.key.toLowerCase();
+            if (secretKeyBuffer.includes("oma")) { isGodMode = !isGodMode; secretKeyBuffer = ""; }
+            if(e.code === 'KeyQ') triggerNova();
+            if(e.code === 'KeyE') triggerDash();
+            keys[e.code] = true;
+        };
+        window.onkeyup = (e) => keys[e.code] = false;
+        document.getElementById('score-box').onclick = () => {
+            secretTapCount++;
+            if (secretTapCount >= 3) { isGodMode = !isGodMode; secretTapCount = 0; }
+            setTimeout(() => { secretTapCount = 0; }, 1000);
+        };
+        const joyZone = document.getElementById('joystick-zone');
+        const knob = document.getElementById('joystick-knob');
+        joyZone.ontouchstart = () => isJoyDown = true;
+        window.ontouchend = () => { isJoyDown = false; joyPos = {x:0, y:0}; knob.style.transform = 'translate(-50%, -50%)'; };
+        joyZone.ontouchmove = (e) => {
+            const t = e.touches[0]; const r = joyZone.getBoundingClientRect();
+            let dx = t.clientX - (r.left + r.width/2), dy = t.clientY - (r.top + r.height/2);
+            const d = Math.min(50, Math.hypot(dx, dy)); const ang = Math.atan2(dy, dx);
+            joyPos.x = (Math.cos(ang) * d) / 50; joyPos.y = (Math.sin(ang) * d) / 50;
+            knob.style.transform = `translate(calc(-50% + ${joyPos.x*35}px), calc(-50% + ${joyPos.y*35}px))`;
+        };
+        document.getElementById('dash-btn').ontouchstart = (e) => { e.preventDefault(); triggerDash(); };
+        document.getElementById('ult-btn').ontouchstart = (e) => { e.preventDefault(); triggerNova(); };
+        function triggerDash() {
+            if(dashCooldown > 0 || !isRunning) return;
+            const a = (player.vx === 0 && player.vy === 0) ? -Math.PI/2 : Math.atan2(player.vy, player.vx);
+            player.vx += Math.cos(a)*42; player.vy += Math.sin(a)*42;
+            dashCooldown = 280;
+        }
+        function triggerNova() {
+            if(goldCount < 10 || !isRunning) return;
+            goldCount = 0; novaRing = { r: 0, max: width * 1.3 };
+            enemies = []; boss = null;
+            document.getElementById('ult-btn').style.display = 'none';
+        }
+        function resize() { width = canvas.width = window.innerWidth; height = canvas.height = window.innerHeight; }
+        window.onresize = resize; resize();
+        class Player {
+            constructor() { this.x = width/2; this.y = height/2; this.vx = 0; this.vy = 0; this.shield = false; this.weapon = 0; }
+            update() {
+                if(isMobile) { this.vx += joyPos.x * 0.9; this.vy += joyPos.y * 0.9; }
+                else {
+                    if(keys['KeyW']) this.vy -= 0.85; if(keys['KeyS']) this.vy += 0.85;
+                    if(keys['KeyA']) this.vx -= 0.85; if(keys['KeyD']) this.vx += 0.85;
+                }
+                this.vx *= 0.94; this.vy *= 0.94; this.x += this.vx; this.y += this.vy;
+                this.x = Math.max(15, Math.min(width-15, this.x)); this.y = Math.max(15, Math.min(height-15, this.y));
+                if(this.weapon > 0) { this.weapon--; if(frame % 9 === 0) this.fire(); }
+            }
+            fire() {
+                let t = enemies[0]; if(!t) return;
+                const a = Math.atan2(t.y - this.y, t.x - this.x);
+                bullets.push({x:this.x, y:this.y, vx:Math.cos(a)*18, vy:Math.sin(a)*18});
+            }
+            draw() {
+                ctx.save(); ctx.translate(this.x, this.y);
+                ctx.shadowBlur = isGodMode ? 30 : 15;
+                ctx.shadowColor = isGodMode ? 'gold' : '#00ffff';
+                if(this.shield || isGodMode) {
+                    ctx.strokeStyle = isGodMode ? 'gold' : '#00ff88';
+                    ctx.lineWidth=3; ctx.beginPath(); ctx.arc(0,0,26,0,Math.PI*2); ctx.stroke();
+                }
+                ctx.rotate(Math.atan2(this.vy, this.vx)+Math.PI/2);
+                ctx.fillStyle = isGodMode ? 'gold' : '#00ffff';
+                ctx.beginPath(); ctx.moveTo(0,-16); ctx.lineTo(13,13); ctx.lineTo(0,7); ctx.lineTo(-13,13); ctx.fill();
+                ctx.restore();
+            }
+        }
+        class Enemy {
+            constructor() {
+                const s = Math.floor(Math.random()*4);
+                if(s==0){this.x=Math.random()*width; this.y=-40} else if(s==1){this.x=width+40; this.y=Math.random()*height}
+                else if(s==2){this.x=Math.random()*width; this.y=height+40} else {this.x=-40; this.y=Math.random()*height}
+            }
+            update() { let a = Math.atan2(player.y-this.y, player.x-this.x); this.x+=Math.cos(a)*enemySpeed; this.y+=Math.sin(a)*enemySpeed; }
+            draw() {
+                ctx.shadowBlur = 12; ctx.shadowColor = '#ff0055'; ctx.strokeStyle='#ff0055'; ctx.lineWidth=2;
+                ctx.strokeRect(this.x-12, this.y-12, 24, 24);
+            }
+        }
+        class Boss {
+            constructor() {
+                this.x = width/2;
+                this.y = -80;
+                this.health = 8;
+                this.size = 42;
+                this.timer = 600; // 10 seconds (≈60 fps)
+            }
+            update() {
+                let a = Math.atan2(player.y-this.y, player.x-this.x);
+                this.x += Math.cos(a) * 1.15;
+                this.y += Math.sin(a) * 1.15;
+            }
+            draw() {
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = '#ff00ff';
+                ctx.strokeStyle = '#ff00ff';
+                ctx.lineWidth = 5;
+                ctx.strokeRect(this.x - this.size/2, this.y - this.size/2, this.size, this.size);
+                ctx.fillStyle = '#ff00ff';
+                ctx.font = 'bold 12px Segoe UI';
+                ctx.textAlign = 'center';
+                ctx.fillText('BOSS', this.x, this.y + this.size/2 + 18);
+            }
+        }
+        function loop() {
+            if(!isRunning) return;
+            ctx.fillStyle = '#02020a'; ctx.fillRect(0,0,width,height);
+            document.getElementById('score-box').innerText = `SCORE: ${score}`;
+            document.getElementById('ult-bar').style.width = (goldCount * 10) + '%';
+            if(goldCount >= 10 && isMobile) document.getElementById('ult-btn').style.display = 'flex';
+            if(dashCooldown > 0) { dashCooldown--; document.getElementById('dash-bar').style.width = ((280-dashCooldown)/280)*100+'%'; }
+            stars.forEach(s => { s.y += 0.6; if(s.y>height) s.y=0; ctx.fillStyle='white'; ctx.fillRect(s.x, s.y, s.s, s.s); });
+           
+            if(novaRing) {
+                novaRing.r += 22; ctx.strokeStyle = 'white'; ctx.lineWidth = 6;
+                ctx.beginPath(); ctx.arc(player.x, player.y, novaRing.r, 0, Math.PI*2); ctx.stroke();
+                if(novaRing.r > novaRing.max) novaRing = null;
+            }
+            player.update(); player.draw();
+            if(frame % enemySpawnRate === 0) enemies.push(new Enemy());
+            if(frame % itemSpawnRate === 0) items.push({x:Math.random()*width, y:Math.random()*height, t:Math.random()>0.3?'gold':(Math.random()>0.5?'shield':'weapon')});
+
+            // BOSS SPAWN
+            if (score >= nextBossScore && !boss) {
+                boss = new Boss();
+                nextBossScore += 2000;
+            }
+
+            bullets.forEach((b, i) => {
+                b.x+=b.vx; b.y+=b.vy; ctx.fillStyle='orange'; ctx.fillRect(b.x, b.y, 5, 5);
+                enemies.forEach((e, ei) => { if(Math.hypot(b.x-e.x, b.y-e.y)<22){enemies.splice(ei,1); bullets.splice(i,1); score+=50;} });
+            });
+            enemies.forEach((e, ei) => {
+                e.update(); e.draw();
+                if(Math.hypot(e.x-player.x, e.y-player.y)<22) {
+                    if (isGodMode) { 
+                        enemies.splice(ei, 1); 
+                        score += 100; 
+                    }
+                    else if(player.shield) {
+                        player.shield = false; 
+                        enemies.splice(ei, 1);
+                        score += 30;
+                    }
+                    else isRunning=false;
+                }
+            });
+
+            // BOSS LOGIC
+            if(boss) {
+                boss.update();
+                boss.timer--;
+                if(boss.timer <= 0) {
+                    boss = null;               // ← BOSS DISAPPEARS AFTER 10 SECONDS
+                } else {
+                    boss.draw();
+
+                    // bullets hit boss
+                    for(let i = bullets.length - 1; i >= 0; i--) {
+                        let b = bullets[i];
+                        if(Math.hypot(b.x - boss.x, b.y - boss.y) < 25) {
+                            boss.health--;
+                            bullets.splice(i, 1);
+                            if(boss.health <= 0) {
+                                score += 800;
+                                goldCount = Math.min(10, goldCount + 5);
+                                boss = null;
+                            }
+                        }
+                    }
+
+                    // player collision with boss
+                    if(Math.hypot(boss.x - player.x, boss.y - player.y) < 35) {
+                        if(isGodMode) {
+                            score += 200;
+                            boss = null;
+                        } else if(player.shield) {
+                            player.shield = false;
+                            boss.health -= 3;
+                            score += 100;
+                            if(boss.health <= 0) boss = null;
+                        } else {
+                            isRunning = false;
+                        }
+                    }
+                }
+            }
+
+            items.forEach((it, i) => {
+                let a = Math.atan2(player.y-it.y, player.x-it.x); it.x+=Math.cos(a)*2.5; it.y+=Math.sin(a)*2.5;
+                let c = it.t==='gold'?'gold':it.t==='shield'?'#00ff88':'#ff8800';
+                ctx.fillStyle = c; ctx.beginPath(); ctx.arc(it.x, it.y, 10, 0, Math.PI*2); ctx.fill();
+                if(Math.hypot(it.x-player.x, it.y-player.y)<28) {
+                    if(it.t==='gold') goldCount = Math.min(10, goldCount+1);
+                    else if(it.t==='shield') player.shield=true;
+                    else player.weapon=420;
+                    items.splice(i,1); score+=25;
+                }
+            });
+            if(!isRunning) { document.getElementById('game-over').style.display='block'; document.getElementById('final-score').innerText=`SCORE: ${score}`; }
+            else { frame++; requestAnimationFrame(loop); }
+        }
+    </script>
+</body>
+</html>
